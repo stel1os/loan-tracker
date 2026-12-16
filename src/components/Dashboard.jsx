@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import LineChart from './LineChart.jsx';
+import Sparkline from './Sparkline.jsx';
 import BudgetPanel from './BudgetPanel.jsx';
 import { thisMonth, overdueAll, annualSchedule, todayKey } from '../model.js';
 import { eur, eur2, mon } from '../format.js';
@@ -20,11 +21,13 @@ export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLo
     const series = views.map((v) => {
       const bal = {};
       v.rows.forEach((r) => { if (r.type === 'inst') bal[r.month] = r.bal; });
-      return { label: v.label, color: v.color, data: labels.map((m) => (bal[m] != null ? bal[m] : null)) };
+      return { label: v.label, color: v.color, fill: true, data: labels.map((m) => (bal[m] != null ? bal[m] : null)) };
     });
     const markers = views.filter((v) => v.fixedEnd).map((v) => ({ month: v.fixedEnd, color: v.color, label: v.label + ' fixed ends' }));
-    return { labels, series, markers };
-  }, [views]);
+    const total = labels.map((_, i) => series.reduce((s, x) => s + (x.data[i] || 0), 0));
+    const here = labels.findIndex((m) => m >= tk);
+    return { labels, series, markers, total, here };
+  }, [views, tk]);
 
   if (!views.length) {
     return (
@@ -38,19 +41,24 @@ export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLo
   return (
     <div className="grid">
       <div className="grid cols-4">
-        <div className="panel">
+        <div className="panel hero span-2">
           <div className="panel-title">Total outstanding</div>
           <div className="big">{eur(totalOut)}</div>
-          <div className="sub">{views.length} {views.length === 1 ? 'loan' : 'loans'} · debt-free {mon(lastPayoff)}</div>
+          <div className="row" style={{ marginTop: 8 }}>
+            <span className="pill good">▼ {eur(totalSaved)} interest saved by extras</span>
+            <span className="pill">Debt-free {mon(lastPayoff)}</span>
+          </div>
+          <Sparkline values={chart.total} here={chart.here} />
         </div>
         <div className="panel">
           <div className="panel-title">This month · {mon(tk)}</div>
-          <div className={'big ' + (month.due > 0 ? '' : 'good')}>{!month.parts.length ? 'Nothing due' : month.due > 0 ? eur2(month.due) + ' due' : 'All paid'}</div>
+          <div className={'big ' + (month.due > 0 ? '' : 'good')}>{!month.parts.length ? 'Nothing due' : month.due > 0 ? eur2(month.due) : 'All paid'}</div>
           <div className="sub">
+            {month.due > 0 && <div>due</div>}
             {month.parts.map((p, i) => (
-              <span key={i}>{i > 0 && ' · '}<span style={{ color: p.color }}>{p.label}</span> {p.due > 0 ? eur2(p.due) + ' due' : 'paid'}</span>
+              <div key={i}><span className="dot" style={{ background: p.color }} /> {p.label} {p.due > 0 ? eur2(p.due) + ' due' : 'paid'}</div>
             ))}
-            {month.paid > 0 && month.due > 0 && <span> · {eur2(month.paid)} already paid</span>}
+            {month.paid > 0 && <div className="good">{eur2(month.paid)} already paid</div>}
           </div>
         </div>
         <div className="panel">
@@ -58,7 +66,7 @@ export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLo
           {overdue.length ? (
             <>
               <div className="big bad">{overdue.reduce((s, o) => s + o.count, 0)} unpaid</div>
-              <div className="sub">{overdue.map((o, i) => <span key={i}>{i > 0 && ' · '}{o.label}: {mon(o.months[0])}{o.count > 1 && ' to ' + mon(o.months[o.count - 1])}</span>)}</div>
+              <div className="sub">{overdue.map((o, i) => <div key={i}>{o.label}: {mon(o.months[0])}{o.count > 1 && ' to ' + mon(o.months[o.count - 1])}</div>)}</div>
             </>
           ) : (
             <>
@@ -66,11 +74,6 @@ export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLo
               <div className="sub">Every ended month is marked paid</div>
             </>
           )}
-        </div>
-        <div className="panel">
-          <div className="panel-title">Interest saved by extras</div>
-          <div className="big good">{eur(totalSaved)}</div>
-          <div className="sub">compared with paying only the regular instalments</div>
         </div>
       </div>
 

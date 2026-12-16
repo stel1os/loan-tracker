@@ -30,7 +30,7 @@ const markersPlugin = {
       const tx = right ? x - 5 : x + 5;
       const ty = chartArea.top + 12 + (i % 2) * 28;
       ctx.fillText(m.label, tx, ty);
-      ctx.fillStyle = '#7d8da1';
+      ctx.fillStyle = '#9a9ecb';
       ctx.fillText(mon(m.month), tx, ty + 13);
       ctx.restore();
     });
@@ -50,11 +50,18 @@ export default function LineChart({ labels, series, markers = [], height = 240 }
           label: s.label,
           data: s.data,
           borderColor: s.color,
-          backgroundColor: s.fill ? s.color + '22' : s.color,
+          backgroundColor: s.fill ? (c) => {
+            const area = c.chart.chartArea;
+            if (!area) return s.color + '33';
+            const g = c.chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+            g.addColorStop(0, s.color + '66');
+            g.addColorStop(1, s.color + '00');
+            return g;
+          } : s.color,
           borderDash: s.dashed ? [5, 4] : undefined,
-          borderWidth: s.width || 2,
+          borderWidth: s.width || 2.5,
           pointRadius: 0,
-          tension: 0.25,
+          tension: 0.35,
           fill: !!s.fill,
           spanGaps: false,
         })),
@@ -66,12 +73,12 @@ export default function LineChart({ labels, series, markers = [], height = 240 }
         interaction: { mode: 'index', intersect: false },
         plugins: {
           markers: { list: markers },
-          legend: { labels: { color: '#b6c2d0', boxWidth: 10, boxHeight: 10, font: { size: 11 } } },
-          tooltip: { callbacks: { title: (items) => mon(items[0].label), label: (i) => i.dataset.label + ': ' + eur(i.parsed.y) } },
+          legend: { labels: { color: '#c9cbef', usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, font: { size: 11 } } },
+          tooltip: { backgroundColor: 'rgba(22,24,56,.95)', borderColor: 'rgba(255,255,255,.12)', borderWidth: 1, padding: 10, cornerRadius: 12, callbacks: { title: (items) => mon(items[0].label), label: (i) => i.dataset.label + ': ' + eur(i.parsed.y) } },
         },
         scales: {
-          x: { ticks: { color: '#7d8da1', maxTicksLimit: 9, font: { size: 10 }, callback(v) { return mon(this.getLabelForValue(v)); } }, grid: { color: 'rgba(255,255,255,.04)' } },
-          y: { ticks: { color: '#7d8da1', font: { size: 10 }, callback: (v) => '€' + Math.round(v / 1000) + 'k' }, grid: { color: 'rgba(255,255,255,.06)' }, beginAtZero: true },
+          x: { ticks: { color: '#9a9ecb', maxTicksLimit: 9, font: { size: 10 }, callback(v) { return mon(this.getLabelForValue(v)); } }, grid: { display: false }, border: { display: false } },
+          y: { ticks: { color: '#9a9ecb', font: { size: 10 }, callback: (v) => '€' + Math.round(v / 1000) + 'k' }, grid: { color: 'rgba(255,255,255,.06)' }, border: { display: false }, beginAtZero: true },
         },
       },
     });
