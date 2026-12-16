@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import LineChart from './LineChart.jsx';
+import Sparkline from './Sparkline.jsx';
 import BudgetPanel from './BudgetPanel.jsx';
 import { thisMonth, overdueAll, annualSchedule, todayKey } from '../model.js';
 import { eur, eur2, mon } from '../format.js';
@@ -23,8 +24,10 @@ export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLo
       return { label: v.label, color: v.color, fill: true, data: labels.map((m) => (bal[m] != null ? bal[m] : null)) };
     });
     const markers = views.filter((v) => v.fixedEnd).map((v) => ({ month: v.fixedEnd, color: v.color, label: v.label + ' fixed ends' }));
-    return { labels, series, markers };
-  }, [views]);
+    const total = labels.map((_, i) => series.reduce((s, x) => s + (x.data[i] || 0), 0));
+    const here = labels.findIndex((m) => m >= tk);
+    return { labels, series, markers, total, here };
+  }, [views, tk]);
 
   if (!views.length) {
     return (
@@ -45,6 +48,7 @@ export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLo
             <span className="pill good">▼ {eur(totalSaved)} interest saved by extras</span>
             <span className="pill">Debt-free {mon(lastPayoff)}</span>
           </div>
+          <Sparkline values={chart.total} here={chart.here} />
         </div>
         <div className="panel">
           <div className="panel-title">This month · {mon(tk)}</div>
