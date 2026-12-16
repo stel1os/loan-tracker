@@ -23,8 +23,9 @@ export default function LoanPage({ view, data, onEdit, onSavePayment, onDeletePa
 
   const chart = useMemo(() => ({
     series: [
+      // Chart.js draws the first line on top, so the paid part goes first.
+      { label: 'Paid so far', color: '#6ee7b7', data: series.paid, width: 3.5 },
       { label: 'Plan with extras', color: view.color, data: series.plan, fill: true },
-      { label: 'Paid so far', color: '#6ee7b7', data: series.paid, width: 3 },
       { label: 'Without extras', color: '#9a9ecb', data: series.base, dashed: true, width: 1.5 },
     ],
     markers: [
@@ -116,9 +117,14 @@ export default function LoanPage({ view, data, onEdit, onSavePayment, onDeletePa
       <div className="grid cols-3">
         <div className="panel">
           <div className="panel-head"><div className="panel-title">Fixed-rate end and the switch</div></div>
-          <div className="kv"><span>Balance left at {mon(view.fixedEnd)}</span><span>{c.balanceAtFixedEnd != null ? eur(c.balanceAtFixedEnd) : '—'}</span></div>
-          <div className="kv"><span>Instalment before the switch</span><span>{c.rateChange ? eur2(c.rateChange.before) : '—'}</span></div>
-          <div className="kv"><span>Instalment after the switch</span><span className={c.rateChange && c.rateChange.after > c.rateChange.before ? 'warn' : ''}>{c.rateChange ? eur2(c.rateChange.after) : '—'}</span></div>
+          {!view.fixedEnd ? <div className="kv"><span>Rate type</span><span>Variable, no switch date</span></div>
+            : c.payoff && c.payoff <= view.fixedEnd ? (
+              <div className="kv"><span>On this plan</span><span className="good">Paid off before the rate switch ({mon(view.fixedEnd)})</span></div>
+            ) : <>
+              <div className="kv"><span>Balance left at {mon(view.fixedEnd)}</span><span>{c.balanceAtFixedEnd != null ? eur(c.balanceAtFixedEnd) : '—'}</span></div>
+              <div className="kv"><span>Instalment before the switch</span><span>{c.rateChange ? eur2(c.rateChange.before) : '—'}</span></div>
+              <div className="kv"><span>Instalment after the switch</span><span className={c.rateChange && c.rateChange.after > c.rateChange.before ? 'warn' : ''}>{c.rateChange ? eur2(c.rateChange.after) : '—'}</span></div>
+            </>}
           <div className="kv"><span>Budget needed for target</span><span>{c.neededBudget != null ? eur(c.neededBudget) + '/mo' : '—'}</span></div>
           {n && (
             <>
