@@ -8,3 +8,4 @@ loan-tracker-*.json
 samples/
 *.lnk
 dist/
+node_modules/

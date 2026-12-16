@@ -191,5 +191,4 @@ function redistributeBudgetAlloc(alloc,changedId,newPct){
   }
   return result;
 }
-// Export for Node.js test runner; guard keeps browser build unaffected
-if(typeof module!=='undefined')module.exports={genProj,calcPmt,amortizeSimple,computeBaselineInterest,computeBaselinePayoff,computeProgressStats,computeRemainingStats,computeOverdue,computeRateChange,projEndMonth,projFirstMonth,rowsToPlanMap,rowsToLumpMap,redistributeBudgetAlloc};
+export {genProj,calcPmt,amortizeSimple,computeBaselineInterest,computeBaselinePayoff,computeProgressStats,computeRemainingStats,computeOverdue,computeRateChange,projEndMonth,projFirstMonth,rowsToPlanMap,rowsToLumpMap,redistributeBudgetAlloc};
