@@ -9,7 +9,7 @@ its last release is v1.16.0.
 - **Dashboard first:** total owed, what is due and paid this month, anything overdue, every loan's
   debt-free date with and without extras, a balance chart and a yearly schedule (with what is paid back
   for every 1 € borrowed).
-- **Monthly budget:** two entries (Stelios and Rena) add up to the budget, split across loans in %. The part
+- **Monthly budget:** two entries, one per person, add up to the budget, split across loans in %. The part
   above each loan's instalment builds up and is paid as that loan's annual extra payment.
 - **Extras in a lump month:** cash on hand is split like the budget and filled in as that month's extra payments.
 - **Loan control center:** on-track score (normal end 0%, target 100%), months ahead or behind, and the
