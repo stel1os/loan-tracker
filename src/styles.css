@@ -145,3 +145,20 @@ input[type=range] { accent-color: var(--accent); width: 100%; }
 .hero .big { font-size: 34px; }
 .brand { background: linear-gradient(135deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .brand small { -webkit-text-fill-color: var(--muted); }
+
+/* Loan control center */
+input[type=date] { background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); border-radius: 12px; padding: 8px 11px; color: var(--ink); color-scheme: dark; }
+.next-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.verdict { display: grid; grid-template-columns: 190px minmax(0, 1fr) 260px; gap: 18px; align-items: center; }
+.verdict .big { font-size: 36px; }
+.verdict-gauge { display: flex; flex-direction: column; align-items: center; }
+.verdict-advice { margin-top: 12px; color: var(--ink-2); line-height: 1.5; max-width: 560px; }
+.verdict-advice strong { color: var(--ink); }
+@media (max-width: 900px) { .verdict { grid-template-columns: 1fr; } .verdict-gauge { order: -1; } }
+.progress { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin-top: 8px; }
+.progress i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7c5cff, #00d4ff); }
+.split-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; margin-top: 8px; background: rgba(255,255,255,.08); }
+.split-bar .int { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.split-bar .prin { background: linear-gradient(90deg, #34d399, #6ee7b7); }
+button.pill { border: 0; cursor: pointer; }
+button.pill:hover { filter: brightness(1.2); }

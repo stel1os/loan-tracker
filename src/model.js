@@ -1,5 +1,5 @@
 // Figures the screens show, derived from the database records. Pure: no React, no network.
-import { computeBaselineInterest, computeBaselinePayoff, computeProgressStats, computeOverdue, projFirstMonth, projEndMonth } from './engine.js';
+import { computeBaselineInterest, computeBaselinePayoff, computeProgressStats, computeOverdue, computeRemainingStats, computeRateChange, projFirstMonth, projEndMonth } from './engine.js';
 import { projectLoan, budgetFor, plannedLumpMap, recordsToActuals } from './records.js';
 
 export const LOAN_COLORS = ['#a78bfa', '#22d3ee', '#fbbf24', '#f472b6', '#6ee7b7'];
@@ -117,4 +117,105 @@ export function budgetState(data, views) {
   }
   views.forEach((v) => { if (alloc[String(v.id)] == null) alloc[String(v.id)] = 0; });
   return { total: total || 0, alloc };
+}
+
+// ---- Loan control center (ASTRO-138) ----
+
+export function monthsBetween(a, b) {
+  return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
+}
+
+// Payoff month for one loan with a different monthly budget. Saves nothing.
+export function payoffWithBudget(data, view, budget) {
+  const { rows } = projectLoan(view.loan, budget, plannedLumpMap(data.plannedLumps, view.id), recordsToActuals(data.payments, view.id));
+  const inst = rows.filter((r) => r.type === 'inst');
+  return inst.length ? inst[inst.length - 1].month : null;
+}
+
+// Smallest monthly budget that still finishes by the target month, to the euro. null if the budget
+// cannot move the payoff (annual extra payments off) or the target cannot be reached.
+export function budgetForTarget(data, view, target) {
+  if (!target || view.loan.lumpEnabled === false || !(view.loan.lumpMonths || []).length) return null;
+  const ok = (b) => { const p = payoffWithBudget(data, view, b); return p && p <= target; };
+  let hi = Math.max(view.budget, 100);
+  let tries = 0;
+  while (!ok(hi)) { hi *= 2; if (++tries > 12) return null; }
+  let lo = 0;
+  if (ok(lo)) return 0;
+  while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if (ok(mid)) hi = mid; else lo = mid; }
+  return hi;
+}
+
+// Everything the loan control center shows. today: 'YYYY-MM'.
+export function loanControl(data, view, today) {
+  const loan = view.loan;
+  const { rate, postRate } = loanRates(loan);
+  const start = projFirstMonth(loan);
+  const { ey, em } = projEndMonth(loan);
+  const target = loan.targetPayoffDate || view.fixedEnd || null;
+  const normalEnd = view.basePayoff;
+  const payoff = view.payoffMonth;
+
+  let score = null, monthsAhead = null;
+  if (target && normalEnd && payoff) {
+    monthsAhead = monthsBetween(payoff, target);
+    const span = monthsBetween(target, normalEnd);
+    if (span > 0) score = (monthsBetween(payoff, normalEnd) / span) * 100;
+  }
+  const neededBudget = target ? budgetForTarget(data, view, target) : null;
+  const budgetChange = neededBudget == null ? null : neededBudget - view.budget;
+
+  const baseInterest = computeBaselineInterest(loan.balance, start, rate, ey, em, loan.fixedPeriodMonths || 0, postRate);
+  const remaining = computeRemainingStats(view.sched);
+  const paidRows = view.sched.filter((s) => s.confirmed).length;
+  const openRows = view.sched.filter((s) => !s.confirmed).length;
+
+  const fixedRow = view.fixedEnd ? view.sched.find((s) => s.month === view.fixedEnd) : null;
+  const pastFixed = view.fixedEnd && today > view.fixedEnd;
+  const levy = loan.levy || 0;
+  const nextRow = view.sched.find((s) => !s.confirmed) || null;
+
+  return {
+    target,
+    targetIsFixedEnd: !loan.targetPayoffDate && !!view.fixedEnd,
+    normalEnd,
+    payoff,
+    score,
+    monthsAhead,
+    neededBudget,
+    budgetChange,
+    principal: { original: loan.balance, paid: view.progress.principalReduced, left: view.outstanding },
+    interest: { original: baseInterest, paid: view.progress.interestPaid, left: remaining.interestLeft },
+    time: { paid: paidRows, left: openRows, ends: payoff, total: paidRows + openRows },
+    rate: {
+      now: pastFixed && loan.postFixedRate ? loan.postFixedRate + levy : loan.annualRate + levy,
+      fixedUntil: loan.rateType === 'fixed' ? view.fixedEnd : null,
+      after: loan.rateType === 'fixed' && loan.postFixedRate ? loan.postFixedRate + levy : null,
+      type: loan.rateType,
+    },
+    balanceAtFixedEnd: fixedRow ? fixedRow.bal : (view.fixedEnd && payoff && payoff <= view.fixedEnd ? 0 : null),
+    rateChange: computeRateChange(view.sched, loan),
+    monthsSaved: normalEnd && payoff ? monthsBetween(payoff, normalEnd) : null,
+    interestSaved: view.interestSaved,
+    extrasPaid: view.progress.extrasSoFar,
+    next: nextRow ? { month: nextRow.month, inst: nextRow.inst, interest: nextRow.interest, principal: nextRow.principal, lump: nextRow.lump || 0, lumpPaid: !!nextRow.lumpPaid, payoff: !!nextRow.payoff, payoffAmt: nextRow.payoffAmt || 0 } : null,
+  };
+}
+
+// Balance lines for the loan chart: plan (with extras), without extras, and the paid part.
+export function loanChartSeries(view) {
+  const base = projectLoan({ ...view.loan, lumpEnabled: false, balloonEnabled: false }, 0, {}, {}).rows.filter((r) => r.type === 'inst');
+  const plan = view.rows.filter((r) => r.type === 'inst');
+  const labels = [...new Set([...base.map((r) => r.month), ...plan.map((r) => r.month)])].sort();
+  const planMap = {}, baseMap = {};
+  plan.forEach((r) => { planMap[r.month] = r.bal; });
+  base.forEach((r) => { baseMap[r.month] = r.bal; });
+  const lastPaid = view.sched.filter((s) => s.confirmed).pop();
+  return {
+    labels,
+    plan: labels.map((m) => (planMap[m] != null ? planMap[m] : null)),
+    base: labels.map((m) => (baseMap[m] != null ? baseMap[m] : null)),
+    paid: labels.map((m) => (lastPaid && m <= lastPaid.month && planMap[m] != null ? planMap[m] : null)),
+    lastPaid: lastPaid ? lastPaid.month : null,
+  };
 }

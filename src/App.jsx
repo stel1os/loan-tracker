@@ -134,7 +134,10 @@ export default function App() {
         {notice && !error && <div className="banner ok"><span>{notice}</span><button onClick={() => setNotice(null)}>Dismiss</button></div>}
 
         {current
-          ? <LoanPage view={current} onEdit={() => setModal({ type: 'loan', id: current.id })} />
+          ? <LoanPage view={current} data={data} onEdit={() => setModal({ type: 'loan', id: current.id })}
+              onSavePayment={(p) => run(() => api.savePayment(p), 'Payment saved.')}
+              onDeletePayment={(p) => run(() => api.deletePayment(p), 'Payment marked as not paid.')}
+              onSavePlannedLump={(p) => run(() => api.savePlannedLump(p), 'Extra payment planned.')} />
           : <Dashboard views={views} data={data} onOpenLoan={setView} onEditLoan={(id) => setModal({ type: 'loan', id })}
               onAddLoan={() => setModal({ type: 'loan' })} onSaveBudget={saveBudget} />}
       </main>
