@@ -56,6 +56,7 @@ export function computeLoan(data, rec, index) {
     payoffMonth,
     basePayoff: computeBaselinePayoff(loan.balance, start, rate, ey, em, loan.fixedPeriodMonths || 0, postRate),
     interestSaved: baseInterest - planInterest,
+    baseInterest,
     outstanding: progress.latestBal,
     progress,
     next: next ? { month: next.month, ...dueParts(next) } : null,
@@ -302,25 +303,13 @@ export function ledger(view, data) {
   return { entries: out, todayAfter: today, balanceNow: view.outstanding };
 }
 
-// ---- ΣΕΠΠΕ (annual percentage rate of charge) ----
-// The yearly rate i at which every payment (instalments, extras, pay-offs), discounted by (1+i)^(months/12)
-// from each loan's start, equals what was owed at the start. Counts interest and the levy only: the app knows
-// no fees. Past payments as recorded, future ones as planned.
-export function apr(views) {
-  if (!views.length) return null;
-  const keyOf = (v) => v.loan.startYear + '-' + String(v.loan.startMonth).padStart(2, '0');
-  const origin = views.map(keyOf).sort()[0];
-  const flows = [];
-  views.forEach((v) => {
-    flows.push({ t: monthsBetween(origin, keyOf(v)), amount: -v.loan.balance });
-    v.rows.forEach((r) => {
-      const amount = r.type === 'extra' ? r.inst : r.inst + (r.settlement || 0);
-      if (amount > 0) flows.push({ t: monthsBetween(origin, r.month), amount });
-    });
-  });
-  const npv = (i) => flows.reduce((s, f) => s + f.amount / Math.pow(1 + i, f.t / 12), 0);
-  let lo = 0, hi = 1;
-  if (npv(lo) < 0 || npv(hi) > 0) return null;
-  for (let k = 0; k < 100; k++) { const mid = (lo + hi) / 2; if (npv(mid) > 0) lo = mid; else hi = mid; }
-  return ((lo + hi) / 2) * 100;
+// ---- Cost per €1 borrowed ----
+// Everything paid back (instalments, extras, pay-offs) for every euro owed at the start, on the current plan
+// and without extras. Past payments as recorded, future ones as planned.
+export function costPerEuro(views) {
+  const borrowed = views.reduce((s, v) => s + v.loan.balance, 0);
+  if (!(borrowed > 0)) return null;
+  const interest = views.reduce((s, v) => s + v.rows.filter((r) => r.type === 'inst').reduce((a, r) => a + r.int, 0), 0);
+  const baseInterest = views.reduce((s, v) => s + v.baseInterest, 0);
+  return { borrowed, plan: (borrowed + interest) / borrowed, withoutExtras: (borrowed + baseInterest) / borrowed };
 }

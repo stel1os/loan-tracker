@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { annualSchedule, ledger, todayKey, apr } from '../model.js';
-import { APR_NOTE } from './Dashboard.jsx';
-import { eur2, mon, pct } from '../format.js';
+import { annualSchedule, ledger, todayKey, costPerEuro } from '../model.js';
+import { PerEuro } from './Dashboard.jsx';
+import { eur2, mon } from '../format.js';
 
 const shortDate = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : null);
 
@@ -45,7 +45,7 @@ function Years({ view }) {
             <tr key={y.year}><td>{y.year}</td><td className="num">{eur2(y.inst)}</td><td className="num muted">{eur2(y.interest)}</td><td className="num">{eur2(y.principal)}</td><td className="num accent">{eur2(y.lumps)}</td><td className="num">{eur2(y.inst + y.lumps)}</td><td className="num">{eur2(y.balance)}</td></tr>
           ))}
         </tbody>
-        <tfoot><tr><td>Total</td><td className="num">{eur2(t.inst)}</td><td className="num">{eur2(t.interest)}</td><td className="num">{eur2(t.principal)}</td><td className="num">{eur2(t.lumps)}</td><td className="num">{eur2(t.inst + t.lumps)}</td><td className="num" title={APR_NOTE}>ΣΕΠΠΕ {pct(apr([view]), 2)}</td></tr></tfoot>
+        <tfoot><tr><td>Total</td><td className="num">{eur2(t.inst)}</td><td className="num">{eur2(t.interest)}</td><td className="num">{eur2(t.principal)}</td><td className="num">{eur2(t.lumps)}</td><td className="num">{eur2(t.inst + t.lumps)}</td><td className="num"><PerEuro c={costPerEuro([view])} /></td></tr></tfoot>
       </table>
     </div>
   );

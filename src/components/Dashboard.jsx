@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import LineChart from './LineChart.jsx';
 import Sparkline from './Sparkline.jsx';
 import BudgetPanel from './BudgetPanel.jsx';
-import { thisMonth, overdueAll, annualSchedule, todayKey, apr } from '../model.js';
-import { eur, eur2, mon, pct } from '../format.js';
+import { thisMonth, overdueAll, annualSchedule, todayKey, costPerEuro } from '../model.js';
+import { eur, eur2, mon } from '../format.js';
 
 export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLoan, onSaveBudget, onFillExtras }) {
   const tk = todayKey();
@@ -141,10 +141,19 @@ function YearTable({ views }) {
             </tr>
           ))}
         </tbody>
-        <tfoot><tr><td>Total</td><td className="num">{eur2(t.inst)}</td><td className="num">{eur2(t.interest)}</td><td className="num">{eur2(t.principal)}</td><td className="num">{eur2(t.lumps)}</td><td className="num">{eur2(t.inst + t.lumps)}</td><td className="num" title={APR_NOTE}>ΣΕΠΠΕ {pct(apr(views), 2)}</td></tr></tfoot>
+        <tfoot><tr><td>Total</td><td className="num">{eur2(t.inst)}</td><td className="num">{eur2(t.interest)}</td><td className="num">{eur2(t.principal)}</td><td className="num">{eur2(t.lumps)}</td><td className="num">{eur2(t.inst + t.lumps)}</td><td className="num"><PerEuro c={costPerEuro(views)} /></td></tr></tfoot>
       </table>
     </div>
   );
 }
 
-export const APR_NOTE = 'ΣΕΠΠΕ: the yearly rate at which all payments (instalments, extras, pay-offs) repay what was owed at the start, counting when each is paid. Interest and the Law 128/75 contribution only; bank fees are not known to the app. Past payments as recorded, future ones as planned.';
+// Total paid back for every €1 borrowed, on the plan and without extras.
+export function PerEuro({ c }) {
+  if (!c) return null;
+  const f = (n) => '€' + n.toFixed(2);
+  return (
+    <span title="Everything paid back (instalments, extras, pay-offs) for every euro owed at the start. Past payments as recorded, future ones as planned.">
+      {f(c.plan)} per €1 borrowed<br /><span className="muted" style={{ fontWeight: 400 }}>{f(c.withoutExtras)} without extras</span>
+    </span>
+  );
+}
