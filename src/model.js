@@ -2,7 +2,7 @@
 import { computeBaselineInterest, computeBaselinePayoff, computeProgressStats, computeOverdue, projFirstMonth, projEndMonth } from './engine.js';
 import { projectLoan, budgetFor, plannedLumpMap, recordsToActuals } from './records.js';
 
-export const LOAN_COLORS = ['#5b8cff', '#2dd4bf', '#f5a524', '#c084fc', '#f472b6'];
+export const LOAN_COLORS = ['#a78bfa', '#22d3ee', '#fbbf24', '#f472b6', '#6ee7b7'];
 
 export function todayKey(d = new Date()) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
