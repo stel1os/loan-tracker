@@ -170,3 +170,8 @@ button.pill:hover { filter: brightness(1.2); }
   .brand small { display: none; }
   .verdict .big { font-size: 30px; }
 }
+.ledger tr.ledger-lump td:nth-child(2) { color: var(--accent); }
+.ledger tr.ledger-payoff td:nth-child(2) { color: var(--warn); }
+.ledger tr.ledger-paid td { color: var(--ink-2); }
+.ledger tr.ledger-today td { background: rgba(110, 231, 183, 0.10); color: var(--good); font-weight: 600; border-top: 1px solid rgba(110,231,183,.35); border-bottom: 1px solid rgba(110,231,183,.35); }
+.ledger tr.ledger-opening td { color: var(--muted); }

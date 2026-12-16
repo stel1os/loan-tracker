@@ -149,3 +149,40 @@ test('the extras month is the next month with a planned extra payment', () => {
   const views = [{ sched: [{ month: '2026-12', lump: 0 }, { month: '2027-04', lump: 500 }] }, { sched: [{ month: '2027-08', lump: 100 }] }];
   assert.equal(nextLumpMonth(views, '2026-12'), '2027-04');
 });
+
+// ---- Ledger ----
+import { ledger } from '../src/model.js';
+
+test('ledger: every line takes its principal off the balance, to the cent', () => {
+  for (const bal of [null, 5000]) {
+    const d = bal ? { ...data, loans: [{ ...data.loans[0], settings: { ...data.loans[0].settings, balloonEnabled: true, balloonThreshold: bal } }] } : data;
+    const [v] = computeAll(d);
+    const { entries } = ledger(v, d);
+    let prev = v.loan.balance;
+    entries.forEach((e) => {
+      assert.ok(Math.abs(prev - e.principal - e.balance) < 0.011, e.month + ' ' + e.kind + ': ' + prev + ' - ' + e.principal + ' != ' + e.balance);
+      prev = e.balance;
+    });
+    assert.equal(entries[entries.length - 1].balance, 0);
+    if (bal) assert.ok(entries.some((e) => e.kind === 'payoff'), 'the pay-off is its own line');
+  }
+});
+
+test('ledger: an extra paid before the instalment shows today\'s balance after the extra', () => {
+  const recs = {
+    loans: [{ id: 0, position: 0, settings: { label: 'L', balance: 10000, months: 60, annualRate: 4, levy: 0, rateType: 'variable', startMonth: 1, startYear: 2026, lumpMonths: [3], lumpEnabled: false } }],
+    payments: [
+      { loanId: 0, month: '2026-02', kind: 'instalment', amount: 184.17, interest: 33.33, paidOn: '2026-02-28' },
+      { loanId: 0, month: '2026-03', kind: 'lump', amount: 1000, interest: null, paidOn: '2026-03-16' },
+    ],
+    plannedLumps: [], settings: [],
+  };
+  const [v] = computeAll(recs);
+  const l = ledger(v, recs);
+  const extra = l.entries[l.todayAfter];
+  assert.equal(extra.kind, 'lump');
+  assert.equal(extra.paidOn, '2026-03-16');
+  assert.equal(l.balanceNow, extra.balance);
+  assert.equal(l.entries[l.todayAfter + 1].kind, 'instalment');
+  assert.equal(l.entries[l.todayAfter + 1].paid, false);
+});
