@@ -1,62 +1,41 @@
 # Loan Tracker
 
-A zero-install, browser-based loan tracker. Open the HTML file in any browser — no server, no setup, no dependencies.
-
-**[Try it live](https://stel1os.github.io/loan-tracker/)**
-
-## Screenshots
-
-![Dashboard](Screenshots/dashboard.png)
-![Payment Schedule](Screenshots/schedule.png)
-![Balance Chart](Screenshots/chart.png)
-![Loan Setup](Screenshots/setup.png)
+A private control center for paying off loans. Version 2 runs on Cloudflare Pages with a Cloudflare D1
+database, behind Cloudflare Access, for one person. The browser-only version 1 (GitHub Pages) is retired;
+its last release is v1.16.0.
 
 ## What it does
 
-- Configure each loan once (balance, term, rate, start date) — name it whatever you like
-- Track multiple loans (e.g. mortgage + home repair): a Dashboard aggregates balance and payoff across all of them, each loan gets its own tab, and a shared monthly budget is split across loans with auto-redistributing sliders
-- Set a monthly budget — see exactly when you'll be debt-free
-- Schedule an annual lump-sum payment month; accumulated surplus pays against principal automatically
-- Add one-off manual lump-sum payments to any future row
-- Choose how the bank recalculates after each lump sum: **reduce duration** or **reduce installment**
-- Plan a final balloon payoff: input a target month or a lump-sum amount, see the result instantly
-- Confirm actual payments as they happen — locked rows are never overwritten by recalculations
-- Export full app state to a JSON backup file; import it on any device to restore everything
-- Balance trajectory chart with optional markers: fixed-rate end date and a user-set goal date
-- Everything persists in your browser's `localStorage` — no account, no server, no data leaves your device
+- **Dashboard first:** total owed, what is due and paid this month, anything overdue, every loan's
+  debt-free date with and without extras, a balance chart and a yearly schedule (with what is paid back
+  for every 1 € borrowed).
+- **Monthly budget:** two entries, one per person, add up to the budget, split across loans in %. The part
+  above each loan's instalment builds up and is paid as that loan's annual extra payment.
+- **Extras in a lump month:** cash on hand is split like the budget and filled in as that month's extra payments.
+- **Loan control center:** on-track score (normal end 0%, target 100%), months ahead or behind, and the
+  budget change needed to finish on target; principal, interest, time and rate tiles; the fixed-rate switch;
+  this month's interest/principal split; a chart of the plan, what is paid and the path without extras.
+- **Schedule as a ledger:** one line per payment (instalment, extra payment, pay-off) with the balance after
+  it. Instalments and extra payments are marked paid separately, each with its date.
+- **Export and import** a JSON file. Version 1 backup files are accepted and converted.
 
-## How to use
+## Code
 
-1. Download `loan-tracker.html`
-2. Open it in any browser
-3. Enter your loan details on first run (or import a backup)
-4. Set your monthly budget
-5. Confirm payments as they happen
-
-## Lump-sum modes
-
-**Reduce duration** — installment stays roughly the same; the loan ends earlier with each extra payment.
-
-**Reduce installment** — the term stays fixed; each extra payment lowers your monthly payment going forward.
-
-## Backup and restore
-
-Click **Export** in the header to download a timestamped JSON file of your full state (loan config, confirmed actuals, budget, lump-sum settings). Click **Import from backup** on the first-run screen to restore it — works on any browser or device.
-
-## Files
-
-| File | Description |
+| Path | What it is |
 |---|---|
-| `loan-tracker.html` | The entire app |
-| `README.md` | This file |
+| `src/engine.js` | Payment schedule calculations (unchanged maths from v1, plus "extra paid, instalment due") |
+| `src/records.js` | Database records to and from the engine; v1 backup conversion and a cent-by-cent comparison |
+| `src/model.js` | Figures the screens show (control center, ledger, budget, yearly totals) |
+| `src/components/` | React screens |
+| `functions/api/v2/` | Data service on D1, behind the Access sign-in checks |
+| `functions/api/state.js` | v1 save service on Workers KV; kept for the sign-in checks and as the source of the one-off move |
+| `migrations/` | D1 tables |
+| `test/` | `npm test` (Node 24; the data service tests use `node:sqlite`) |
 
-## Development
+## Run and deploy
 
-This project is built using [Spec-Driven Development (SDD)](https://github.com/stel1os/ai-sdd-sop) — an AI-assisted software development methodology where every implementation task and test traces back to a numbered spec requirement.
-
-`npm run build` builds `loan-tracker.html`, which GitHub Pages serves. `npm run build:pages` also copies it to `dist/index.html`, for the owner's private Cloudflare Pages copy. That copy is behind Cloudflare Access and is the only one that will save online.
-
-## Support
-
-If you find this useful, you can buy me a coffee:
-[ko-fi.com/stel1os](https://ko-fi.com/stel1os)
+- `npm ci`, then `npm run dev` for the screens (the data service needs Cloudflare).
+- Cloudflare Pages builds `npm run build:pages` into `dist` on every push. `master` is the live site;
+  other branches get locked preview addresses.
+- Pages settings: bindings `DB` (D1) and `LOAN_STATE` (KV); variables `ALLOWED_EMAIL`, `ACCESS_TEAM_DOMAIN`,
+  `ACCESS_AUD`.

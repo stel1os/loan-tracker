@@ -1,10 +1,10 @@
-# Runs on every push and PR to master: build loan-tracker.html then run regression tests
+# Runs on every push and PR to master and v2: install, build the app, run the tests
 name: CI
 on:
   push:
-    branches: [master]
+    branches: [master, v2]
   pull_request:
-    branches: [master]
+    branches: [master, v2]
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -12,8 +12,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
+      - name: Install
+        run: npm ci
       - name: Build
-        run: node build.js
+        run: npm run build
       - name: Test
         run: npm test

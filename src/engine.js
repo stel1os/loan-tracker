@@ -76,7 +76,10 @@ function genProj(budget,startBal,startMonthStr,rate,endYear,endMon,manLumps,lump
     const man=manLumps[month]||0;
     if(man>0)lump+=man;
     lump=Math.min(lump,prev);
-    const manualLump=Math.max(0,Math.min(man,prev));
+    let manualLump=Math.max(0,Math.min(man,prev));
+    // Lump already paid this month, instalment still due: the paid amount replaces the planned lump.
+    const lumpPaid=!!(act&&act.lumpOnly);
+    if(lumpPaid){lump=+Math.min(+act.lump||0,prev).toFixed(2);autoLump=false;manualLump=0;}
     // lump sum applied BEFORE installment of the month
     const balPost=Math.max(0,prev-lump);
     // reduce-duration: after a lump sum, solve for new remaining term so installment stays constant
@@ -101,13 +104,13 @@ function genProj(budget,startBal,startMonthStr,rate,endYear,endMon,manLumps,lump
     if(balloonEnabled&&balloonThreshold>0&&endBal>0&&endBal<=balloonThreshold){
       if(lump>0)rows.push({month,type:'extra',inst:lump,int:0,bal:balPost});
       rows.push({month,type:'inst',inst,int:interest,bal:0,settlement:+endBal.toFixed(2),lump});
-      sched.push({month,principal,interest,inst,lump,autoLump,manualLump,bal:0,confirmed:false,payoff:true,payoffAmt:+endBal.toFixed(2)});
+      sched.push({month,principal,interest,inst,lump,autoLump,manualLump,bal:0,confirmed:false,payoff:true,payoffAmt:+endBal.toFixed(2),lumpPaid,balAfterLump:+balPost.toFixed(2)});
       // return rows + sched together; caller assigns mSchedule (avoids global side-effect in Node)
       return{rows,sched};
     }
     if(lump>0)rows.push({month,type:'extra',inst:lump,int:0,bal:balPost});
     rows.push({month,type:'inst',inst,int:interest,bal:endBal});
-    sched.push({month,principal,interest,inst,lump,autoLump,manualLump,bal:endBal,confirmed:false});
+    sched.push({month,principal,interest,inst,lump,autoLump,manualLump,bal:endBal,confirmed:false,lumpPaid,balAfterLump:+balPost.toFixed(2)});
     recent.push(inst);
     if(recent.length>12)recent.shift();
     if(lump>0){recent.length=0;recent.push(inst);}
@@ -121,10 +124,13 @@ function genProj(budget,startBal,startMonthStr,rate,endYear,endMon,manLumps,lump
 function computeProgressStats(sched,startBal){
   const confirmed=sched.filter(s=>s.confirmed);
   const last=confirmed.length?confirmed[confirmed.length-1]:null;
-  const latestBal=last?last.bal:startBal;
+  // A lump paid in the first open month counts as paid even though that month's instalment is still due.
+  const firstOpen=sched.find(s=>!s.confirmed);
+  const openLump=firstOpen&&firstOpen.lumpPaid?firstOpen:null;
+  const latestBal=openLump?openLump.balAfterLump:(last?last.bal:startBal);
   const principalReduced=+Math.max(0,startBal-latestBal).toFixed(2);
   const interestPaid=+confirmed.reduce((a,s)=>a+s.interest,0).toFixed(2);
-  const extrasSoFar=+confirmed.reduce((a,s)=>a+(s.lump||0),0).toFixed(2);
+  const extrasSoFar=+(confirmed.reduce((a,s)=>a+(s.lump||0),0)+(openLump?openLump.lump:0)).toFixed(2);
   const progressPct=startBal>0?+(principalReduced/startBal*100).toFixed(4):0;
   return{principalReduced,interestPaid,extrasSoFar,progressPct,latestBal};
 }
@@ -185,5 +191,4 @@ function redistributeBudgetAlloc(alloc,changedId,newPct){
   }
   return result;
 }
-// Export for Node.js test runner; guard keeps browser build unaffected
-if(typeof module!=='undefined')module.exports={genProj,calcPmt,amortizeSimple,computeBaselineInterest,computeBaselinePayoff,computeProgressStats,computeRemainingStats,computeOverdue,computeRateChange,projEndMonth,projFirstMonth,rowsToPlanMap,rowsToLumpMap,redistributeBudgetAlloc};
+export {genProj,calcPmt,amortizeSimple,computeBaselineInterest,computeBaselinePayoff,computeProgressStats,computeRemainingStats,computeOverdue,computeRateChange,projEndMonth,projFirstMonth,rowsToPlanMap,rowsToLumpMap,redistributeBudgetAlloc};
