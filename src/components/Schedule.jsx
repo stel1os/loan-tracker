@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { annualSchedule, ledger, todayKey } from '../model.js';
-import { eur2, mon } from '../format.js';
+import { annualSchedule, ledger, todayKey, apr } from '../model.js';
+import { APR_NOTE } from './Dashboard.jsx';
+import { eur2, mon, pct } from '../format.js';
 
 const shortDate = (d) => (d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : null);
 
@@ -34,15 +35,17 @@ export default function Schedule({ view, data, onPay, onPlanExtra, onClose }) {
 
 function Years({ view }) {
   const years = annualSchedule([view]);
+  const t = years.reduce((a, y) => ({ inst: a.inst + y.inst, interest: a.interest + y.interest, principal: a.principal + y.principal, lumps: a.lumps + y.lumps }), { inst: 0, interest: 0, principal: 0, lumps: 0 });
   return (
     <div className="tbl-wrap">
       <table>
-        <thead><tr><th>Year</th><th className="num">Instalments</th><th className="num">Interest</th><th className="num">Principal</th><th className="num">Extra payments</th><th className="num">Total paid</th><th className="num">Balance at year end</th></tr></thead>
+        <thead><tr><th>Year</th><th className="num">Instalments</th><th className="num">Interest</th><th className="num">Principal</th><th className="num">Extras and pay-offs</th><th className="num">Total paid</th><th className="num">Balance at year end</th></tr></thead>
         <tbody>
           {years.map((y) => (
             <tr key={y.year}><td>{y.year}</td><td className="num">{eur2(y.inst)}</td><td className="num muted">{eur2(y.interest)}</td><td className="num">{eur2(y.principal)}</td><td className="num accent">{eur2(y.lumps)}</td><td className="num">{eur2(y.inst + y.lumps)}</td><td className="num">{eur2(y.balance)}</td></tr>
           ))}
         </tbody>
+        <tfoot><tr><td>Total</td><td className="num">{eur2(t.inst)}</td><td className="num">{eur2(t.interest)}</td><td className="num">{eur2(t.principal)}</td><td className="num">{eur2(t.lumps)}</td><td className="num">{eur2(t.inst + t.lumps)}</td><td className="num" title={APR_NOTE}>ΣΕΠΠΕ {pct(apr([view]), 2)}</td></tr></tfoot>
       </table>
     </div>
   );

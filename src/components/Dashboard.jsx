@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import LineChart from './LineChart.jsx';
 import Sparkline from './Sparkline.jsx';
 import BudgetPanel from './BudgetPanel.jsx';
-import { thisMonth, overdueAll, annualSchedule, todayKey } from '../model.js';
-import { eur, eur2, mon } from '../format.js';
+import { thisMonth, overdueAll, annualSchedule, todayKey, apr } from '../model.js';
+import { eur, eur2, mon, pct } from '../format.js';
 
 export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLoan, onSaveBudget, onFillExtras }) {
   const tk = todayKey();
@@ -132,7 +132,7 @@ function YearTable({ views }) {
   return (
     <div className="tbl-wrap">
       <table>
-        <thead><tr><th>Year</th><th className="num">Instalments</th><th className="num">Interest</th><th className="num">Principal</th><th className="num">Extra payments</th><th className="num">Total paid</th><th className="num">Balance at year end</th></tr></thead>
+        <thead><tr><th>Year</th><th className="num">Instalments</th><th className="num">Interest</th><th className="num">Principal</th><th className="num">Extras and pay-offs</th><th className="num">Total paid</th><th className="num">Balance at year end</th></tr></thead>
         <tbody>
           {years.map((y) => (
             <tr key={y.year}>
@@ -141,8 +141,10 @@ function YearTable({ views }) {
             </tr>
           ))}
         </tbody>
-        <tfoot><tr><td>Total</td><td className="num">{eur2(t.inst)}</td><td className="num">{eur2(t.interest)}</td><td className="num">{eur2(t.principal)}</td><td className="num">{eur2(t.lumps)}</td><td className="num">{eur2(t.inst + t.lumps)}</td><td /></tr></tfoot>
+        <tfoot><tr><td>Total</td><td className="num">{eur2(t.inst)}</td><td className="num">{eur2(t.interest)}</td><td className="num">{eur2(t.principal)}</td><td className="num">{eur2(t.lumps)}</td><td className="num">{eur2(t.inst + t.lumps)}</td><td className="num" title={APR_NOTE}>ΣΕΠΠΕ {pct(apr(views), 2)}</td></tr></tfoot>
       </table>
     </div>
   );
 }
+
+export const APR_NOTE = 'ΣΕΠΠΕ: the yearly rate at which all payments (instalments, extras, pay-offs) repay what was owed at the start, counting when each is paid. Interest and the Law 128/75 contribution only; bank fees are not known to the app. Past payments as recorded, future ones as planned.';
