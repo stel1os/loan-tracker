@@ -17,6 +17,8 @@ export default function Help({ onClose }) {
         <p>If you switch this on, the app plans to pay off the remaining balance in one go once it falls below the amount you set.</p>
         <h3>Target</h3>
         <p>Each loan can have a target debt-free month. If you leave it empty, the target is the end of the fixed-rate period.</p>
+        <h3>Yearly schedule and ΣΕΠΠΕ</h3>
+        <p>The yearly schedule adds up each calendar year: instalments (split into interest and principal), extra payments and pay-offs, the total that leaves your account, and the balance at year end. The total row shows the ΣΕΠΠΕ: the yearly rate at which all those payments repay what was owed at the start, counting when each is paid. It includes interest and the Law 128/75 contribution only, since the app does not know your bank fees.</p>
         <h3>Backups</h3>
         <p>Your data is saved online as you work. Use Export to download a copy as a file, and Import to restore one. Import also accepts backup files from the old version of the app. Import replaces everything, so export first.</p>
         <div className="modal-actions"><span /><button className="btn primary" onClick={onClose}>Close</button></div>

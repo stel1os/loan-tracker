@@ -186,3 +186,32 @@ test('ledger: an extra paid before the instalment shows today\'s balance after t
   assert.equal(l.entries[l.todayAfter + 1].kind, 'instalment');
   assert.equal(l.entries[l.todayAfter + 1].paid, false);
 });
+
+// ---- Yearly totals with pay-off, and ΣΕΠΠΕ ----
+import { apr } from '../src/model.js';
+
+test('yearly totals include the pay-off: everything paid = balance + interest', () => {
+  const d = { ...data, loans: [{ ...data.loans[0], settings: { ...data.loans[0].settings, balloonEnabled: true, balloonThreshold: 5000 } }] };
+  const views = computeAll(d);
+  const years = annualSchedule(views);
+  const paid = years.reduce((s, y) => s + y.inst + y.lumps, 0);
+  const interest = years.reduce((s, y) => s + y.interest, 0);
+  assert.ok(Math.abs(paid - (views[0].loan.balance + interest)) < 1, paid + ' vs ' + (views[0].loan.balance + interest));
+});
+
+test('ΣΕΠΠΕ of a plain loan is its effective yearly rate', () => {
+  const recs = {
+    loans: [{ id: 0, position: 0, settings: { label: 'L', balance: 100000, months: 240, annualRate: 4, levy: 0.12, rateType: 'variable', startMonth: 1, startYear: 2026, lumpMonths: [8], lumpEnabled: false } }],
+    payments: [], plannedLumps: [], settings: [],
+  };
+  const a = apr(computeAll(recs));
+  const effective = (Math.pow(1 + 0.0412 / 12, 12) - 1) * 100;
+  assert.ok(Math.abs(a - effective) < 0.001, a + ' vs ' + effective);
+});
+
+test('ΣΕΠΠΕ across two loans sits between their own rates', () => {
+  const two = { ...data, loans: [data.loans[0], { id: 5, position: 1, settings: { ...data.loans[0].settings, annualRate: 8, balance: 20000, months: 120 } }] };
+  const views = computeAll(two);
+  const a = apr(views), a0 = apr([views[0]]), a1 = apr([views[1]]);
+  assert.ok(a > a0 && a < a1, [a0, a, a1].join(' < '));
+});
