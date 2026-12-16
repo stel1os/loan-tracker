@@ -219,3 +219,50 @@ export function loanChartSeries(view) {
     lastPaid: lastPaid ? lastPaid.month : null,
   };
 }
+
+// ---- Budget entries and lump-month extras ----
+
+// Stelios + Rena = the monthly budget. Before they are entered, the whole saved total counts as Stelios's.
+export function budgetEntries(data) {
+  const get = (k) => { const s = data.settings.find((x) => x.key === k); return s ? parseFloat(s.value) : NaN; };
+  const stelios = get('budget_stelios'), rena = get('budget_rena');
+  if (isNaN(stelios) && isNaN(rena)) {
+    const total = get('budget_total');
+    return { stelios: isNaN(total) ? 0 : total, rena: 0 };
+  }
+  return { stelios: isNaN(stelios) ? 0 : stelios, rena: isNaN(rena) ? 0 : rena };
+}
+
+// The month extras are entered for: the first month from now with an extra payment still to pay.
+export function nextLumpMonth(views, tk) {
+  let best = null;
+  views.forEach((v) => {
+    const r = v.sched.find((s) => s.month >= tk && (s.lump || 0) > 0 && !s.confirmed && !s.lumpPaid);
+    if (r && (!best || r.month < best)) best = r.month;
+  });
+  return best;
+}
+
+// Splits cash on hand across loans by the budget split (whole loan shares in %, remainder to the last loan),
+// and shows each loan's extra payment for the month: the part built up from the budget plus its share.
+export function extrasSplit(views, alloc, month, cash, plannedLumps) {
+  const open = views.filter((v) => {
+    const r = v.sched.find((s) => s.month === month);
+    return r && !r.confirmed && !r.lumpPaid;
+  });
+  const totalPct = open.reduce((s, v) => s + (alloc[String(v.id)] || 0), 0);
+  let given = 0;
+  return views.map((v) => {
+    const r = v.sched.find((s) => s.month === month) || null;
+    const paid = !!(r && (r.confirmed || r.lumpPaid));
+    const oneOff = plannedLumps.find((p) => p.loanId === v.id && p.month === month);
+    const fromBudget = r ? Math.max(0, (r.lump || 0) - (oneOff ? oneOff.amount : 0)) : 0;
+    let share = 0;
+    if (!paid && r && totalPct > 0) {
+      const isLast = open[open.length - 1] === v;
+      share = isLast ? +(cash - given).toFixed(2) : +(cash * (alloc[String(v.id)] || 0) / totalPct).toFixed(2);
+      given += share;
+    }
+    return { id: v.id, label: v.label, color: v.color, inSchedule: !!r, paid, fromBudget, share, total: +(fromBudget + share).toFixed(2) };
+  });
+}

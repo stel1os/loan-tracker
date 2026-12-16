@@ -7,7 +7,7 @@
 // PUT    /api/v2/payments       {loanId, month, kind, amount, interest?, paidOn?}   record or change a payment
 // DELETE /api/v2/payments       {loanId, month, kind}
 // PUT    /api/v2/planned-lumps  {loanId, month, amount}   amount 0 removes it
-// PUT    /api/v2/settings       {key, value}
+// PUT    /api/v2/settings       {key, value}   budget_total, budget_alloc, budget_<id>, budget_stelios, budget_rena, extras_YYYY-MM
 // POST   /api/v2/import         {loans, payments, plannedLumps, settings}   replaces everything (file import)
 // POST   /api/v2/migrate        {write?: true}   copies the old KV bundle into D1; without write it only reports
 //
@@ -19,7 +19,8 @@ import * as records from '../../../src/records.js';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const SETTING_RE = /^(budget_total|budget_alloc|budget_\d+)$/;
+// budget_stelios and budget_rena add up to budget_total; extras_YYYY-MM is cash on hand entered in a lump month.
+const SETTING_RE = /^(budget_total|budget_alloc|budget_\d+|budget_stelios|budget_rena|extras_\d{4}-(0[1-9]|1[0-2]))$/;
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -73,7 +74,7 @@ function replaceAllStatements(db, rec) {
   const ids = new Set();
   const st = [
     db.prepare('DELETE FROM payments'), db.prepare('DELETE FROM planned_lumps'),
-    db.prepare("DELETE FROM settings WHERE key LIKE 'budget%'"), db.prepare('DELETE FROM loans'),
+    db.prepare("DELETE FROM settings WHERE key LIKE 'budget%' OR key LIKE 'extras%'"), db.prepare('DELETE FROM loans'),
   ];
   rec.loans.forEach((l, i) => {
     need(Number.isInteger(l.id) && !ids.has(l.id), 'each loan needs its own whole-number id');

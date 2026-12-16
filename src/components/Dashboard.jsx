@@ -5,7 +5,7 @@ import BudgetPanel from './BudgetPanel.jsx';
 import { thisMonth, overdueAll, annualSchedule, todayKey } from '../model.js';
 import { eur, eur2, mon } from '../format.js';
 
-export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLoan, onSaveBudget }) {
+export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLoan, onSaveBudget, onFillExtras }) {
   const tk = todayKey();
   const month = thisMonth(views, tk);
   const overdue = overdueAll(views, tk);
@@ -108,7 +108,7 @@ export default function Dashboard({ views, data, onOpenLoan, onEditLoan, onAddLo
       </div>
 
       <div className="grid cols-2">
-        <BudgetPanel views={views} data={data} onSave={onSaveBudget} />
+        <BudgetPanel views={views} data={data} onSave={onSaveBudget} onFillExtras={onFillExtras} />
         <div className="panel">
           <div className="panel-head"><div className="panel-title">Balance over time</div></div>
           <LineChart labels={chart.labels} series={chart.series} markers={chart.markers} height={260} />

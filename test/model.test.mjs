@@ -118,3 +118,34 @@ test('chart lines: plan, without extras, and the paid part', () => {
   assert.equal(s.labels[s.labels.length - 1], v.basePayoff);
   assert.ok(s.paid.filter((x) => x != null).length > 0);
 });
+
+// ---- Budget entries and extras ----
+import { budgetEntries, extrasSplit, nextLumpMonth } from '../src/model.js';
+
+test('Stelios and Rena: before they are entered, the saved total counts as Stelios', () => {
+  assert.deepEqual(budgetEntries({ settings: [{ key: 'budget_total', value: '1000' }] }), { stelios: 1000, rena: 0 });
+  assert.deepEqual(budgetEntries({ settings: [{ key: 'budget_stelios', value: '600' }, { key: 'budget_rena', value: '400' }] }), { stelios: 600, rena: 400 });
+});
+
+test('extras split by the budget split, to the cent; paid loans get nothing', () => {
+  const views = [
+    { id: 1, label: 'Loan', color: '#a', sched: [{ month: '2027-04', lump: 900, confirmed: false }] },
+    { id: 0, label: 'Repairs', color: '#b', sched: [{ month: '2027-04', lump: 200, confirmed: false }] },
+  ];
+  const split = extrasSplit(views, { 1: 82, 0: 18 }, '2027-04', 1500, [{ loanId: 1, month: '2027-04', amount: 100 }]);
+  assert.equal(split[0].share, 1230);
+  assert.equal(split[1].share, 270);
+  assert.equal(split[0].fromBudget, 800, 'an existing one-off is not counted as budget');
+  assert.equal(split[0].share + split[1].share, 1500);
+  const odd = extrasSplit(views, { 1: 82, 0: 18 }, '2027-04', 1000.01, []);
+  assert.equal(+(odd[0].share + odd[1].share).toFixed(2), 1000.01);
+  const paidViews = [{ ...views[0], sched: [{ month: '2027-04', lump: 900, lumpPaid: true }] }, views[1]];
+  const p = extrasSplit(paidViews, { 1: 82, 0: 18 }, '2027-04', 1500, []);
+  assert.equal(p[0].share, 0);
+  assert.equal(p[1].share, 1500, 'the open loan takes all of it');
+});
+
+test('the extras month is the next month with a planned extra payment', () => {
+  const views = [{ sched: [{ month: '2026-12', lump: 0 }, { month: '2027-04', lump: 500 }] }, { sched: [{ month: '2027-08', lump: 100 }] }];
+  assert.equal(nextLumpMonth(views, '2026-12'), '2027-04');
+});

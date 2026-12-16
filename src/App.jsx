@@ -41,10 +41,22 @@ export default function App() {
     catch (e) { setError(e.message); return false; }
   };
 
-  const saveBudget = (total, alloc) => run(async () => {
-    await api.saveSetting('budget_total', String(total));
+  // Stelios + Rena make the monthly budget; the engine reads the total.
+  const saveBudget = (stelios, rena, alloc) => run(async () => {
+    await api.saveSetting('budget_stelios', String(stelios));
+    await api.saveSetting('budget_rena', String(rena));
+    await api.saveSetting('budget_total', String((stelios || 0) + (rena || 0)));
     await api.saveSetting('budget_alloc', JSON.stringify(alloc));
   }, 'Budget saved.');
+
+  // Cash on hand in a lump month: each open loan's share becomes that month's one-off extra payment.
+  const fillExtras = (month, cash, split) => run(async () => {
+    await api.saveSetting('extras_' + month, String(cash));
+    for (const s of split) {
+      if (s.paid || !s.inSchedule) continue;
+      await api.savePlannedLump({ loanId: s.id, month, amount: s.share });
+    }
+  }, 'Extra payments filled in. Mark each one paid when it leaves your account.');
 
   const saveLoan = async (id, settings) => {
     const ok = await run(async () => {
@@ -139,7 +151,7 @@ export default function App() {
               onDeletePayment={(p) => run(() => api.deletePayment(p), 'Payment marked as not paid.')}
               onSavePlannedLump={(p) => run(() => api.savePlannedLump(p), 'Extra payment planned.')} />
           : <Dashboard views={views} data={data} onOpenLoan={setView} onEditLoan={(id) => setModal({ type: 'loan', id })}
-              onAddLoan={() => setModal({ type: 'loan' })} onSaveBudget={saveBudget} />}
+              onAddLoan={() => setModal({ type: 'loan' })} onSaveBudget={saveBudget} onFillExtras={fillExtras} />}
       </main>
 
       {modal && modal.type === 'loan' && (
