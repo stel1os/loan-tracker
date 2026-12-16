@@ -1,10 +1,12 @@
 // Tests for the move from the old saved bundle to payment records (src/records.js, ASTRO-136).
-const { test } = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const { bundleToRecords, recordsToActuals, projectRecords, projectBundle, compareProjections, projectLoan } = require('../src/records.js');
-const { computeProgressStats } = require('../src/engine.js');
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+import { bundleToRecords, recordsToActuals, projectRecords, projectBundle, compareProjections, projectLoan } from '../src/records.js';
+import { computeProgressStats } from '../src/engine.js';
 
 const FIX = path.join(__dirname, 'fixtures');
 const fixtures = fs.readdirSync(FIX).filter((f) => f.endsWith('.json'));

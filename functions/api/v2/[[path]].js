@@ -15,7 +15,7 @@
 // ACCESS_TEAM_DOMAIN, ACCESS_AUD. Bindings: DB (D1); LOAN_STATE (KV, read only here, for the move).
 
 import { verifyAccessToken } from '../state.js';
-import records from '../../../src/records.js';
+import * as records from '../../../src/records.js';
 
 const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

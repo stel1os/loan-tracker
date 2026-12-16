@@ -12,7 +12,7 @@
 // A month with only its lump paid becomes {lumpOnly:true, lump}: the engine then projects that month's
 // instalment as still due.
 
-const engineLib = (typeof module !== 'undefined' && module.exports) ? require('./engine.js') : globalThis;
+import * as engineLib from './engine.js';
 
 function parseJSON(text, fallback) {
   try { const v = JSON.parse(text); return v == null ? fallback : v; } catch (e) { return fallback; }
@@ -136,4 +136,4 @@ function compareProjections(a, b) {
   return diffs;
 }
 
-if (typeof module !== 'undefined') module.exports = { bundleToRecords, recordsToActuals, budgetFor, projectLoan, projectRecords, projectBundle, compareProjections, plannedLumpMap };
+export { bundleToRecords, recordsToActuals, budgetFor, projectLoan, projectRecords, projectBundle, compareProjections, plannedLumpMap };
