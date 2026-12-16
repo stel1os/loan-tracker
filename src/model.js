@@ -266,3 +266,35 @@ export function extrasSplit(views, alloc, month, cash, plannedLumps) {
     return { id: v.id, label: v.label, color: v.color, inSchedule: !!r, paid, fromBudget, share, total: +(fromBudget + share).toFixed(2) };
   });
 }
+
+// ---- Schedule as a ledger: one line per payment, each with the balance after it ----
+export function ledger(view, data) {
+  const byMonth = {};
+  view.sched.forEach((s) => { byMonth[s.month] = s; });
+  const pays = {};
+  data.payments.filter((p) => p.loanId === view.id).forEach((p) => { pays[p.month + '|' + p.kind] = p; });
+  const oneOff = {};
+  data.plannedLumps.filter((p) => p.loanId === view.id).forEach((p) => { oneOff[p.month] = p.amount; });
+  const out = [];
+  view.rows.forEach((r) => {
+    const s = byMonth[r.month] || {};
+    if (r.type === 'extra') {
+      const p = pays[r.month + '|lump'];
+      out.push({ month: r.month, kind: 'lump', amount: r.inst, interest: 0, principal: r.inst, balance: r.bal,
+        paid: !!(s.confirmed || s.lumpPaid), paidOn: p ? p.paidOn : null, fromBudget: !!s.autoLump, oneOff: oneOff[r.month] || 0, row: s });
+      return;
+    }
+    const p = pays[r.month + '|instalment'];
+    const base = { month: r.month, paid: !!s.confirmed, paidOn: p ? p.paidOn : null, row: s };
+    if (r.settlement > 0) {
+      out.push({ ...base, kind: 'instalment', amount: r.inst, interest: r.int, principal: +(r.inst - r.int).toFixed(2), balance: r.settlement });
+      out.push({ ...base, kind: 'payoff', amount: r.settlement, interest: 0, principal: r.settlement, balance: 0 });
+    } else {
+      out.push({ ...base, kind: 'instalment', amount: r.inst, interest: r.int, principal: +(r.inst - r.int).toFixed(2), balance: r.bal });
+    }
+  });
+  // Paid lines come first; "today" sits after the last paid line.
+  let today = -1;
+  out.forEach((e, i) => { if (e.paid) today = i; });
+  return { entries: out, todayAfter: today, balanceNow: view.outstanding };
+}
