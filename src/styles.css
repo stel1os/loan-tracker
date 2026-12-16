@@ -162,3 +162,11 @@ input[type=date] { background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line
 .split-bar .prin { background: linear-gradient(90deg, #34d399, #6ee7b7); }
 button.pill { border: 0; cursor: pointer; }
 button.pill:hover { filter: brightness(1.2); }
+.tabs { scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+@media (max-width: 520px) {
+  .topbar { padding: 8px 10px; }
+  .brand { margin-right: 4px; }
+  .brand small { display: none; }
+  .verdict .big { font-size: 30px; }
+}
