@@ -6,7 +6,9 @@ export default function Help({ onClose }) {
         <h3>Dashboard</h3>
         <p>The app opens here. It shows what you owe across all loans, what is due this month, anything overdue, and how much interest your extra payments save. Click a loan to open its control center.</p>
         <h3>Monthly budget</h3>
-        <p>Set the total you want to pay each month and split it across loans. For each loan, the part above its regular instalment builds up and is paid as an annual extra payment in the months you chose on that loan.</p>
+        <p>Enter what Stelios and Rena each put in every month; the two add up to the monthly budget. Split it across loans with the sliders. For each loan, the part above its regular instalment builds up and is paid as an annual extra payment in the months you chose on that loan.</p>
+        <h3>Extras in a lump month</h3>
+        <p>In a month with an extra payment, enter any cash you have on hand. It is split across the loans the same way as the budget and added to what the budget built up. Press Fill in to set that month's extra payments, then mark each one paid when it leaves your account.</p>
         <h3>Payments</h3>
         <p>Every instalment and every extra payment is recorded on its own, with the date you paid it. Paying an extra amount early in a month does not mark that month's instalment as paid.</p>
         <h3>After an extra payment</h3>
