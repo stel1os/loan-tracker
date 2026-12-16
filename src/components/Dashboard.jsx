@@ -150,10 +150,9 @@ function YearTable({ views }) {
 // Total paid back for every €1 borrowed, on the plan and without extras.
 export function PerEuro({ c }) {
   if (!c) return null;
-  const f = (n) => '€' + n.toFixed(2);
   return (
     <span title="Everything paid back (instalments, extras, pay-offs) for every euro owed at the start. Past payments as recorded, future ones as planned.">
-      {f(c.plan)} per €1 borrowed<br /><span className="muted" style={{ fontWeight: 400 }}>{f(c.withoutExtras)} without extras</span>
+      {eur2(c.plan)} per 1 € borrowed<br /><span className="muted" style={{ fontWeight: 400 }}>{eur2(c.withoutExtras)} without extras</span>
     </span>
   );
 }
